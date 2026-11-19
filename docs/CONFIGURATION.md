@@ -191,6 +191,7 @@ Downloading a pre-built index from blob storage instead of building it locally.
 | --- | --- | --- | --- | --- |
 | `azure.blobContainer` | advanced | `BLOB_CONTAINER_NAME` | `xpp-metadata` | Container the pre-built database is downloaded from at startup. |
 | `azure.blobDatabase` | advanced | `BLOB_DATABASE_NAME` | `databases/xpp-metadata-latest.db` | Path of the database blob inside the container. |
+| `azure.storageAccountUrl` | advanced | `AZURE_STORAGE_ACCOUNT_URL` | — | Blob endpoint, e.g. `https://<account>.blob.core.windows.net/`. Used when no connection string is set: the index is downloaded with Entra ID (managed identity, workload identity or `az login`) instead of an account key. The identity needs Storage Blob Data Reader (download) or Storage Blob Data Contributor (upload). For a user-assigned managed identity also set `AZURE_CLIENT_ID`. |
 | `azure.storageConnectionString` | secret | `AZURE_STORAGE_CONNECTION_STRING` | — | Used to download the shared index (Azure Portal → Storage Account → Access keys). Stored in config/secrets.json. |
 
 ## File shapes
@@ -283,7 +284,8 @@ Downloading a pre-built index from blob storage instead of building it locally.
   },
   "azure": {
     "blobContainer": "xpp-metadata",
-    "blobDatabase": "databases/xpp-metadata-latest.db"
+    "blobDatabase": "databases/xpp-metadata-latest.db",
+    "storageAccountUrl": ""
   },
   "sql": {
     "enabled": false,

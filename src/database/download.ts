@@ -3,13 +3,14 @@
  * Downloads SQLite database from Azure Blob Storage on startup
  */
 
-import { BlobServiceClient } from '@azure/storage-blob';
+import { createBlobServiceClient, isBlobConfigured, blobAuthMode } from '../utils/blobClient.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import Database from './sqlite.js';
 
 interface DownloadOptions {
   connectionString?: string;
+  accountUrl?: string;
   containerName?: string;
   blobName?: string;
   localPath?: string;
@@ -90,7 +91,7 @@ export async function swapDownloadedDatabase(tmpPath: string, finalPath: string)
 }
 
 export async function downloadDatabaseFromBlob(options?: DownloadOptions): Promise<string> {
-  const connectionString = options?.connectionString || process.env.AZURE_STORAGE_CONNECTION_STRING;
+  const auth = { connectionString: options?.connectionString, accountUrl: options?.accountUrl };
   const containerName = options?.containerName || process.env.BLOB_CONTAINER_NAME || 'xpp-metadata';
   const blobName = options?.blobName || process.env.BLOB_DATABASE_NAME || 'databases/xpp-metadata-latest.db';
   const localPath = options?.localPath || process.env.DB_PATH || './data/xpp-metadata.db';
@@ -98,11 +99,12 @@ export async function downloadDatabaseFromBlob(options?: DownloadOptions): Promi
   const maxRetries = options?.maxRetries || 3;
   const timeoutMs = options?.timeoutMs || 300000;
 
-  if (!connectionString) {
-    throw new Error('Azure Storage connection string not configured');
+  if (!isBlobConfigured(auth)) {
+    throw new Error('Azure Storage not configured (AZURE_STORAGE_CONNECTION_STRING or AZURE_STORAGE_ACCOUNT_URL)');
   }
 
   console.log(`📥 Downloading databases from blob storage...`);
+  console.log(`   Auth: ${blobAuthMode(auth)}`);
   console.log(`   Container: ${containerName}`);
   console.log(`   Symbols blob: ${blobName}`);
   console.log(`   Symbols path: ${localPath}`);
@@ -120,7 +122,7 @@ export async function downloadDatabaseFromBlob(options?: DownloadOptions): Promi
 
       await cleanupTempFiles(tmpPath);
 
-      const blobServiceClient = BlobServiceClient.fromConnectionString(connectionString);
+      const blobServiceClient = createBlobServiceClient(auth);
       const containerClient = blobServiceClient.getContainerClient(containerName);
       const blobClient = containerClient.getBlobClient(blobName);
 
@@ -253,11 +255,11 @@ export async function checkDatabaseVersion(localPath: string, options?: Download
   localModified?: Date;
   remoteModified?: Date;
 }> {
-  const connectionString = options?.connectionString || process.env.AZURE_STORAGE_CONNECTION_STRING;
+  const auth = { connectionString: options?.connectionString, accountUrl: options?.accountUrl };
   const containerName = options?.containerName || process.env.BLOB_CONTAINER_NAME || 'xpp-metadata';
   const blobName = options?.blobName || process.env.BLOB_DATABASE_NAME || 'databases/xpp-metadata-latest.db';
 
-  if (!connectionString) {
+  if (!isBlobConfigured(auth)) {
     return { needsUpdate: false };
   }
 
@@ -267,7 +269,7 @@ export async function checkDatabaseVersion(localPath: string, options?: Download
     const localModified = localStats.mtime;
 
     // Check remote blob
-    const blobServiceClient = BlobServiceClient.fromConnectionString(connectionString);
+    const blobServiceClient = createBlobServiceClient(auth);
     const containerClient = blobServiceClient.getContainerClient(containerName);
     const blobClient = containerClient.getBlobClient(blobName);
     
@@ -299,7 +301,7 @@ export async function initializeDatabase(options?: DownloadOptions): Promise<str
   const localPath = options?.localPath || process.env.DB_PATH || './data/xpp-metadata.db';
 
   // Check if we should use blob storage
-  const useBlob = !!process.env.AZURE_STORAGE_CONNECTION_STRING;
+  const useBlob = isBlobConfigured({ connectionString: options?.connectionString, accountUrl: options?.accountUrl });
 
   if (!useBlob) {
     console.log('ℹ️  No Azure Storage connection configured, using local database');

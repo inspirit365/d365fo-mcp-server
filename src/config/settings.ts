@@ -1057,6 +1057,19 @@ export const SETTINGS: Setting[] = [
     description: 'Path of the database blob inside the container.',
     default: 'databases/xpp-metadata-latest.db',
   },
+  {
+    path: 'azure.storageAccountUrl',
+    env: 'AZURE_STORAGE_ACCOUNT_URL',
+    section: 'azure',
+    tier: 'advanced',
+    type: 'string',
+    label: 'Storage account blob endpoint (Entra ID auth)',
+    description:
+      'Blob endpoint, e.g. `https://<account>.blob.core.windows.net/`. Used when no connection string is set: the ' +
+      'index is downloaded with Entra ID (managed identity, workload identity or `az login`) instead of an account ' +
+      'key. The identity needs Storage Blob Data Reader (download) or Storage Blob Data Contributor (upload). For a ' +
+      'user-assigned managed identity also set `AZURE_CLIENT_ID`.',
+  },
 
   // ── secrets (config/secrets.json) ────────────────────────────────────────
   {
