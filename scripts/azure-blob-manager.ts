@@ -10,13 +10,13 @@ import '../src/bootstrapEnv.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { BlobServiceClient, ContainerClient } from '@azure/storage-blob';
+import { createBlobServiceClient, blobAuthMode } from '../src/utils/blobClient.js';
 import { isCustomModel } from '../src/utils/modelClassifier.js';
 import { writeBlobDownloadMarker } from '../src/utils/blobDownloadMarker.js';
 
 console.log('✅ Imports loaded');
-console.log(`🔑 Connection string configured: ${process.env.AZURE_STORAGE_CONNECTION_STRING ? 'YES' : 'NO'}`);
+console.log(`🔑 Blob auth: ${blobAuthMode()}`);
 
-const AZURE_CONNECTION_STRING = process.env.AZURE_STORAGE_CONNECTION_STRING || '';
 const BLOB_CONTAINER = process.env.BLOB_CONTAINER_NAME || 'xpp-metadata';
 const LOCAL_METADATA_PATH = process.env.METADATA_PATH || './extracted-metadata';
 
@@ -42,11 +42,7 @@ export class AzureBlobMetadataManager {
   private containerClient: ContainerClient;
 
   constructor() {
-    if (!AZURE_CONNECTION_STRING) {
-      throw new Error('AZURE_STORAGE_CONNECTION_STRING is not configured');
-    }
-    
-    this.blobServiceClient = BlobServiceClient.fromConnectionString(AZURE_CONNECTION_STRING);
+    this.blobServiceClient = createBlobServiceClient();
     this.containerClient = this.blobServiceClient.getContainerClient(BLOB_CONTAINER);
   }
 

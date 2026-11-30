@@ -21,6 +21,7 @@ import { XppMetadataParser } from './metadata/xmlParser.js';
 import { WorkspaceScanner } from './workspace/workspaceScanner.js';
 import { HybridSearch } from './workspace/hybridSearch.js';
 import { initializeDatabase } from './database/download.js';
+import { isBlobConfigured } from './utils/blobClient.js';
 import { initializeConfig, getConfigManager } from './utils/configManager.js';
 import { SERVER_MODE, LOCAL_TOOLS, TOOL_PROFILE, EXTRA_TOOLS, isToolEnabled } from './server/serverMode.js';
 import { TOOL_ANNOTATIONS } from './server/toolAnnotations.js';
@@ -286,7 +287,7 @@ async function initializeServices() {
     }
 
     // Download database from blob storage if configured (only if remote is newer than local)
-    if (process.env.AZURE_STORAGE_CONNECTION_STRING && process.env.BLOB_CONTAINER_NAME) {
+    if (isBlobConfigured() && process.env.BLOB_CONTAINER_NAME) {
       try {
         serverState.statusMessage = 'Checking database version...';
         await initializeDatabase();
